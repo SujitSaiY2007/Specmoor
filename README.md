@@ -9,19 +9,23 @@
 [![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-1868DB?style=for-the-badge)](https://developer.atlassian.com/platform/forge/)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-0C66E4?style=for-the-badge)](https://developer.atlassian.com/platform/forge/runs-on-atlassian/)
 [![Rovo MCP](https://img.shields.io/badge/Rovo-MCP%20%2B%20Agent-00B8D9?style=for-the-badge)](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/)
-[![Tests](https://img.shields.io/github/actions/workflow/status/SujitSaiY2007/Specmoor/test.yml?branch=main&label=127%20tests&style=for-the-badge)](https://github.com/SujitSaiY2007/Specmoor/actions/workflows/test.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/SujitSaiY2007/Specmoor/test.yml?branch=main&label=144%20tests&style=for-the-badge)](https://github.com/SujitSaiY2007/Specmoor/actions/workflows/test.yml)
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630?style=for-the-badge)](https://codegeist2026.devpost.com/)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-172B4D?style=for-the-badge)](#licence)
 
-[**The problem**](#the-problem) &nbsp;·&nbsp; [**How it works**](#how-it-works) &nbsp;·&nbsp; [**Try it in a minute**](#try-it-testing-steps-for-judges) &nbsp;·&nbsp; [**Features**](#features) &nbsp;·&nbsp; [**Architecture**](#architecture) &nbsp;·&nbsp; [**Connect an agent**](#connect-a-coding-agent-mcp)
+[**▶ Watch the demo**](https://youtu.be/wizz1fV-s70) &nbsp;·&nbsp; [**The problem**](#the-problem) &nbsp;·&nbsp; [**How it works**](#how-it-works) &nbsp;·&nbsp; [**Try it in a minute**](#try-it-testing-steps-for-judges) &nbsp;·&nbsp; [**Features**](#features) &nbsp;·&nbsp; [**Architecture**](#architecture) &nbsp;·&nbsp; [**Connect an agent**](#connect-a-coding-agent-mcp)
 
 </div>
 
 <br>
 
-<!-- Demo slot: add docs/media/play-the-demo.gif (recorded from "Play the demo") and uncomment the next line.
-<p align="center"><img src="docs/media/play-the-demo.gif" alt="Play the demo on Specmoor Ship check" width="820"></p>
--->
+## ▶ Watch the demo (3:15)
+
+<p align="center">
+  <a href="https://youtu.be/wizz1fV-s70"><img src="docs/brand/youtube-thumbnail-16x9.png" alt="Watch the Specmoor demo on YouTube" width="820"></a>
+</p>
+
+<p align="center"><b><a href="https://youtu.be/wizz1fV-s70">youtu.be/wizz1fV-s70</a></b> · a coding agent reads the spec, the refund window changes from 30 to 14 days, Specmoor flags the work built on the old version and keeps it out of Done until the agent catches up.</p>
 
 Specmoor is a Forge app for [Codegeist 2026](https://codegeist2026.devpost.com/) (Apps for Software Teams). The theme is *Build with context. Ship with confidence.* Specmoor connects Confluence specs, Jira work, the people on it and the coding agents writing it, so a team can say which version of the spec each change was built on.
 
@@ -229,6 +233,8 @@ A site admin enables external access in **Atlassian Administration → Apps → 
 | `find-impacted-work` | Agent work built on a spec section that changed |
 | `verify-context-log` | Recompute the event hash chain |
 
+**Try it without writing code: MCP Inspector.** Run `npx @modelcontextprotocol/inspector`, set **Transport Type** to **Streamable HTTP**, paste the endpoint into **URL**, select **Connect** and approve the Atlassian sign-in. On **Tools**, select **List Tools** (on a development install the names end in `_development`), then run `get-context-pack` with a sample work item key and `agentName` = `Claude Code`. Select **Change the spec** in the Ship check guide, run `get-context-delta` and `verify-lock` with the same values, and select **Refresh** on the work item's Specmoor panel to see the receipts from *Claude Code*.
+
 Copy the **Agent guardrail** from the issue panel into your repo so the agent knows to use them. MCP is pull-based: the guardrail is what makes the agent pull before it commits.
 
 ## Status and known limits
@@ -238,7 +244,7 @@ Copy the **Agent guardrail** from the issue panel into your repo so the agent kn
 | Jira does not let apps attach a workflow validator ([ECO-911](https://jira.atlassian.com/browse/ECO-911)) | Done readiness shows on every work item (panel and sidebar) without setup. Ship check gives the admin the three steps to attach **Specmoor - context reviewed**. Without the validator, any move to Done past a Blocked gate is a `DONE_WHILE_BLOCKED` event in the hash-chained log and is flagged red on Ship check and in the sidebar. |
 | Free Jira sites have no Rovo | The Steward buttons hide themselves when Rovo is off. The sample work items offer the built-in **sample agent**, and real coding agents use the MCP server. |
 | `jira:workflowValidator` and `rovo:mcp` are Preview modules | The panel's Done readiness is the same check either way, and nothing depends on MCP being enabled. |
-| From 5 Jan 2027, `rovo:mcp` apps must declare `app.rovo` | Forge CLI 16.1.0 and `@forge/manifest` 13.10.0 (and 13.11.0-next.4, checked 12 Dec 2026) still reject the field, so the block is ready but commented out in `manifest.yml`. |
+| From 5 Jan 2027, `rovo:mcp` apps must declare `app.rovo` | Forge CLI 16.2.0 and `@forge/manifest` 13.11.0 (checked 19 Dec 2026) still reject the field, so the block is ready but commented out in `manifest.yml`. |
 | A fresh install can show a Jira 404 on Ship check | Jira registers the page a little after the install. Reload after a minute. |
 | Confluence live docs emit `snapshotted` at the end of an edit session | Changes appear when the session ends. The hourly sweep and **Check now** cover late or missing events. |
 | Forge SQL, functions and storage are metered, with a monthly free allowance per app shared by every environment | Specmoor is built to stay free: no polling outside the sample guide (which stops after 15 quiet minutes and costs one SQL request per check when nothing changed), batched writes, an hourly sweep and daily migrations. Details and per-hour estimates: [docs/usage.md](docs/usage.md). |
@@ -253,7 +259,7 @@ forge --version                      # 16.1.0 or later
 git clone https://github.com/SujitSaiY2007/Specmoor.git
 cd Specmoor
 npm install
-npm test                             # unit tests for the pure core (127 passing)
+npm test                             # unit tests for the pure core (144 passing)
 forge register                       # first time only: writes your app id into manifest.yml
 forge lint
 forge eligibility                    # checks Runs on Atlassian eligibility
