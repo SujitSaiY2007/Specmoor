@@ -42,10 +42,16 @@ export const TOUR_ORDER = ['sample', 'agentRead', 'specChanged', 'explained', 'r
 /**
  * True when a step can no longer be done in this run: the Steward can only
  * explain a change while it is open, so once it is resolved the explain step
- * is passed over (it stays unticked).
+ * is passed over (it stays unticked). Every earlier step is also passed over once
+ * the item is Done or the proof was checked.
  */
 export function passedOver(key, state) {
-  return key === 'explained' && Boolean(state.resolved);
+  if (key === 'explained' && state.resolved) return true;
+  // A later step is already done (the judge went ahead, for example moved the item to Done after
+  // the agent caught up without a final verify-lock): never hold the guide on an earlier step.
+  // Only Done and the proof count: a cosmetic edit made early must not skip the real spec change.
+  const index = TOUR_ORDER.indexOf(key);
+  return index >= 0 && TOUR_ORDER.slice(index + 1).some((later) => (later === 'done' || later === 'proof') && state[later]);
 }
 
 /** The next step a judge should take, as the key of the first unfinished tracked step. */

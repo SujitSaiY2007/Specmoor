@@ -7,7 +7,7 @@ import { compactDiff, describeDiff, wordDiff } from '../lib/diff.js';
 import { truncate } from '../lib/text.js';
 import { buildLockfile } from '../lib/lockfile.js';
 import { recordEvents } from './ledger.js';
-import { evaluateReceiptGate } from '../lib/receiptgate.js';
+import { evaluateReceiptGate, sameAgent } from '../lib/receiptgate.js';
 import { doneReadiness } from './gate.js';
 
 /**
@@ -154,11 +154,15 @@ export async function getContextPack({ issueKey, readerName, readerKind = 'agent
  * returns, so calling it again returns only newer changes.
  */
 export async function getContextDelta({ issueKey, readerName, readerKind = 'agent', accountId = null }) {
-  const reader = readerLabel(readerName, readerKind);
+  let reader = readerLabel(readerName, readerKind);
   const lock = await repo.getLock(issueKey);
   if (!lock) return { issueKey, reader, status: 'not-locked', guidance: 'No context lock yet. Call get-context-pack first.' };
 
-  const receipts = (await repo.getLatestReceipts(issueKey)).filter((receipt) => receipt.reader_name === reader);
+  const receipts = (await repo.getLatestReceipts(issueKey)).filter(
+    (receipt) => (readerKind === 'agent' ? receipt.reader_kind === 'agent' && sameAgent(receipt.reader_name, reader) : receipt.reader_name === reader),
+  );
+  // Keep writing under the name this agent first read with, so all its receipts stay together.
+  if (receipts.length && readerKind === 'agent') reader = receipts[0].reader_name || reader;
   if (!receipts.length) {
     const pack = await getContextPack({ issueKey, readerName: reader, readerKind, accountId });
     return { issueKey, reader, status: 'first-read', guidance: 'No earlier receipt for this reader, so this is the full pack.', pack };

@@ -315,17 +315,30 @@ export async function insertReceipts(receipts) {
   }
 }
 
+/**
+ * Keeps the newest row per key, from rows ordered newest first. Newest is by
+ * read time, never by id: Forge SQL (TiDB) hands out AUTO_INCREMENT ids in
+ * ranges per server, so a later read can have a lower id, and picking MAX(id)
+ * once showed an agent that had caught up as "built on an old version".
+ */
+export function newestPerKey(rows, keyOf) {
+  const seen = new Set();
+  const out = [];
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(row);
+  }
+  return out;
+}
+
+const readerKeyOf = (r) => `${r.issue_key}|${r.source_type}|${r.source_id}|${r.section_key}|${r.reader_kind}|${r.reader_kind === 'agent' ? r.reader_name : r.account_id}`;
+
 /** Latest receipt of every section by every reader (agents by name, people by account). */
 export async function getLatestReceipts(issueKey) {
-  return query(
-    `SELECT r.* FROM sm_receipt r
-     JOIN (SELECT MAX(id) AS max_id FROM sm_receipt WHERE issue_key = ?
-           GROUP BY source_type, source_id, section_key, reader_kind,
-             CASE WHEN reader_kind = 'agent' THEN reader_name ELSE account_id END) latest
-       ON latest.max_id = r.id
-     ORDER BY r.read_at DESC`,
-    issueKey,
-  );
+  const rows = await query('SELECT * FROM sm_receipt WHERE issue_key = ? ORDER BY read_at DESC, id DESC LIMIT 5000', issueKey);
+  return newestPerKey(rows, readerKeyOf);
 }
 
 export async function countReceiptsForIssues(issueKeys) {
@@ -448,17 +461,14 @@ export async function getDriftForIssues(issueKeys) {
   );
 }
 
-/** Latest receipt of every section by every agent, for many work items. */
+/** Latest receipt of every section by every agent, for many work items (newest by read time, see newestPerKey). */
 export async function getLatestAgentReceiptsForIssues(issueKeys) {
   if (!issueKeys.length) return [];
-  return query(
-    `SELECT r.* FROM sm_receipt r
-     JOIN (SELECT MAX(id) AS max_id FROM sm_receipt
-           WHERE issue_key IN (${placeholders(issueKeys)}) AND reader_kind = 'agent'
-           GROUP BY issue_key, source_type, source_id, section_key, reader_name) latest
-       ON latest.max_id = r.id`,
+  const rows = await query(
+    `SELECT * FROM sm_receipt WHERE issue_key IN (${placeholders(issueKeys)}) AND reader_kind = 'agent' ORDER BY read_at DESC, id DESC LIMIT 10000`,
     ...issueKeys,
   );
+  return newestPerKey(rows, readerKeyOf);
 }
 
 /* ------------------------------------------------------------ judge tour */
