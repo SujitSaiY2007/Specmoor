@@ -2,7 +2,7 @@
 
 **Project name:** Specmoor
 **Tagline (under 60 chars):** Done means built on today's spec.
-**Category:** Software Teams. **Bonus pick:** Atlassian MCP (`rovo:mcp`). Fallback: Best Agents. Decide by 18 Dec, see `05-michael-checklist.md`.
+**Category:** Apps for Software Teams. **Bonus prize:** Atlassian MCP (`rovo:mcp`), or Best Agents (`rovo:agent`); Devpost allows one.
 
 ---
 

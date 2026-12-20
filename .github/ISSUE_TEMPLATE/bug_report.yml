@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in Specmoor does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. **Do not report security issues here**: see [SECURITY.md](https://github.com/SujitSaiY2007/Specmoor/blob/main/SECURITY.md). Leave out page content, site names and anything private.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did it happen?
+      multiple: true
+      options:
+        - Jira issue panel or sidebar
+        - Ship check page or guide
+        - Confluence page byline
+        - Done validator
+        - Specmoor Steward (Rovo)
+        - MCP tools
+        - Spec-change email
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Create sample on Ship check
+        2. Select Change the spec
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Forge environment (production, development), Jira plan, whether Rovo is on.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Output of `forge logs`, or the message shown in the app, with private data removed.
+      render: text

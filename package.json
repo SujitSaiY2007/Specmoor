@@ -4,6 +4,15 @@
   "private": true,
   "description": "Specmoor: a Jira work item reaches Done only when the coding agent's latest read of the spec matches the spec the work is locked to, or a person has resolved each difference.",
   "license": "MIT",
+  "author": "Specmoor team",
+  "homepage": "https://github.com/SujitSaiY2007/Specmoor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SujitSaiY2007/Specmoor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SujitSaiY2007/Specmoor/issues"
+  },
   "scripts": {
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.js\"",
     "lint": "forge lint"

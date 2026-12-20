@@ -1,6 +1,6 @@
 # Specmoor brand files
 
-Tagline (chosen by Michael, 13 Dec): **Done means built on today's spec.**
+Tagline: **Done means built on today's spec.**
 
 | File | Size | Use |
 |---|---|---|
