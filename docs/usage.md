@@ -39,6 +39,19 @@ The judge guide is the only thing that polls, and only on the sample. Its own bu
 
 An open, idle tab makes at most 10 checks, at 1 SQL request each, and then none.
 
+## Keeping the panel and the sidebar in step
+
+The work item panel and the sidebar are separate modules on one page. When a button in one changes something, it announces the change with the data it already loaded over Forge bridge events (`src/lib/sync.js`), and the other applies it. No new polling.
+
+| After a button press | SQL requests |
+|---|---|
+| The guide that was pressed reloads in full (it no longer asks the cheap stamp first) | 4 to 7, about 1 fewer than before |
+| The other surface's guide, same work item | 0 (uses the announced answer) |
+| The other surface's work item data | 0 (uses the announced panel data) |
+| After a Resolve or Mark reviewed in the panel: each guide on the page checks once | 1 each, plus a full load only if the step moved |
+
+A judge session presses about 10 to 15 buttons on work items, so this adds at most about 30 requests a session and usually saves some. The guide stamp is still one request: it now uses the event count and newest time instead of the highest event id, because Forge SQL hands out ids in ranges and a new event can get a lower id, which left the guide stuck on a finished step.
+
 ## Estimates per hour
 
 | Scenario | SQL requests per hour |

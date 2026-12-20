@@ -1,6 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box, Button, Inline, Lozenge, Spinner, Stack, Text, xcss } from '@forge/react';
-import { rovo } from '@forge/bridge';
+import { events, rovo } from '@forge/bridge';
+import { createSync } from '../lib/sync.js';
+
+/** One per module: announces changes to the other Specmoor modules on this page (lib/sync.js). */
+export const sync = createSync(events);
+
+/**
+ * Calls onChange when another Specmoor surface on this page announces a
+ * change. Returns a ref holding this listener's id, to pass to sync.announce.
+ */
+export function useSpecmoorChanges(onChange, options) {
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  const idRef = useRef(null);
+  useEffect(() => {
+    const sub = sync.listen((payload) => latest.current(payload), options);
+    idRef.current = sub.id;
+    return sub.unsubscribe;
+  }, []);
+  return idRef;
+}
 
 /*
  * One look for every Specmoor surface, from Atlassian Design System tokens

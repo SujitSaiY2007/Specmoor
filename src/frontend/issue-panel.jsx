@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
   Box,
   Button,
@@ -21,7 +21,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, view } from '@forge/bridge';
 import { nextStepFor } from '../lib/nextstep.js';
-import { cardStyle, Diff, ErrorBox, formatWhen, Notice, quietCardStyle, SeverityLozenge, StewardButton, useRovo } from './shared.jsx';
+import { cardStyle, Diff, ErrorBox, formatWhen, Notice, quietCardStyle, SeverityLozenge, StewardButton, sync, useRovo, useSpecmoorChanges } from './shared.jsx';
 import { Guide } from './guide.jsx';
 
 const OUTCOMES = [
@@ -66,8 +66,39 @@ function ResolveForm({ ids, busy, onResolve, onCancel }) {
   );
 }
 
+const COSMETIC_NOTE = 'Cosmetic change reviewed: formatting, case or punctuation only, no code change needed.';
+
+/**
+ * A cosmetic change (formatting, case or punctuation) never holds up Done, so
+ * its card is quiet: the word diff, a plain "not blocking" line and a small
+ * "Mark reviewed" that records it as no change needed. Material changes keep
+ * the full card with who built on the old version and the Resolve form.
+ */
+function CosmeticCard({ change, busy, onResolve }) {
+  return (
+    <Box xcss={quietCardStyle}>
+      <Stack space="space.075">
+        <Inline spread="space-between" alignBlock="center" shouldWrap>
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <SeverityLozenge severity={change.severity} />
+            <Text size="small" weight="medium">{`${change.source} › ${change.section}`}</Text>
+          </Inline>
+          <Button appearance="subtle" spacing="compact" isDisabled={busy} onClick={() => onResolve([change.id], 'no-change-needed', COSMETIC_NOTE, '')}>
+            Mark reviewed
+          </Button>
+        </Inline>
+        {change.diff ? <Diff ops={change.diff} /> : null}
+        <Text size="small" color="color.text.subtlest">
+          {`${change.from ? `${change.from} → ` : ''}${change.to || ''} · ${formatWhen(change.detectedAt)} · Not blocking: Done readiness ignores formatting, case and punctuation, and no email was sent.`}
+        </Text>
+      </Stack>
+    </Box>
+  );
+}
+
 function ChangeCard({ change, busy, onResolve }) {
   const [resolving, setResolving] = useState(false);
+  if (change.severity !== 'material') return <CosmeticCard change={change} busy={busy} onResolve={onResolve} />;
   return (
     <Box xcss={cardStyle}>
       <Stack space="space.100">
@@ -444,6 +475,8 @@ function App() {
   const [notice, setNotice] = useState(null);
   const [drawer, setDrawer] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const dataRef = useRef(null);
+  dataRef.current = data;
   const toggle = (name) => setDrawer(drawer === name ? null : name);
 
   const run = async (name, payload, after) => {
@@ -452,8 +485,11 @@ function App() {
     setNotice(null);
     try {
       const result = await invoke(name, payload);
-      setData(result.panel || result);
+      const next = result.panel || result;
+      setData(next);
       if (after) setNotice(after(result));
+      // The sidebar and the panel are separate modules: hand the fresh data to the other one (no SQL).
+      if (name !== 'getPanel' && next?.issueKey) sync.announce({ panel: next });
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -469,11 +505,22 @@ function App() {
       .catch(() => setModuleKey(''));
   }, []);
 
-  // Quiet refresh when the guide sees a step finish (here, in Rovo or over MCP).
+  // Quiet refresh when the guide sees a step finish (here, in Rovo or over MCP), shared with the other surface.
   const quietRefresh = () =>
     invoke('getPanel', {})
-      .then((next) => setData(next))
+      .then((next) => {
+        setData(next);
+        if (next?.issueKey) sync.announce({ panel: next, refresh: true });
+      })
       .catch(() => null);
+
+  // The other surface on this page (panel or sidebar) changed this work item: show its data as is.
+  useSpecmoorChanges(
+    (change) => {
+      if (change.panel?.issueKey && change.panel.issueKey === dataRef.current?.issueKey) setData(change.panel);
+    },
+    { remoteOnly: true },
+  );
 
   if (!data && !error) return <Spinner label="Loading Specmoor" />;
   if (!data) return <ErrorBox error={error} />;

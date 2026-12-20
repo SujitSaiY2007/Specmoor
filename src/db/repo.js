@@ -483,7 +483,9 @@ export async function getEventsForIssues(issueKeys, types) {
  */
 export async function guideStamp(projectKey) {
   const rows = await query(
-    `SELECT (SELECT COALESCE(MAX(e.id), 0) FROM sm_event e JOIN sm_lock l ON l.issue_key = e.issue_key WHERE l.project_key = ?) AS ev,
+    // Count and newest time, not MAX(id): Forge SQL (TiDB) hands out AUTO_INCREMENT ids in ranges per
+    // server, so a new event can get a lower id than an older one and MAX(id) would not move.
+    `SELECT (SELECT CONCAT(COUNT(*), '-', COALESCE(MAX(e.created_at), 0)) FROM sm_event e JOIN sm_lock l ON l.issue_key = e.issue_key WHERE l.project_key = ?) AS ev,
        COUNT(*) AS locks, COALESCE(MAX(updated_at), 0) AS updated
      FROM sm_lock WHERE project_key = ?`,
     projectKey,
