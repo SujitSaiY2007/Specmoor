@@ -44,7 +44,7 @@ An open, idle tab makes at most 10 checks, at 1 SQL request each, and then none.
 | Scenario | SQL requests per hour |
 |---|---|
 | Idle, per installation (sweep and migrations) | about 1 |
-| Michael demoing: one-click demo plus browsing | 300 to 450 |
+| A team member demoing: one-click demo plus browsing | 300 to 450 |
 | One judge session (about 45 minutes, step by step with the Steward) | 450 to 650 |
 
 A month with 4 installations idle, 10 demo hours and 40 judge sessions comes to roughly 3,000 + 4,500 + 26,000 = about 34,000 requests, a third of the allowance. Each extra installation adds about 800 a month.

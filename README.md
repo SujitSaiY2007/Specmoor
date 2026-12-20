@@ -6,10 +6,10 @@
 
 **Specmoor locks Jira work to the exact spec version it was built on, records what each coding agent read, and keeps an item out of Done until the two match.**
 
-[![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-1868DB?style=for-the-badge&logo=atlassian&logoColor=white)](https://developer.atlassian.com/platform/forge/)
+[![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-1868DB?style=for-the-badge)](https://developer.atlassian.com/platform/forge/)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-0C66E4?style=for-the-badge)](https://developer.atlassian.com/platform/forge/runs-on-atlassian/)
 [![Rovo MCP](https://img.shields.io/badge/Rovo-MCP%20%2B%20Agent-00B8D9?style=for-the-badge)](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/)
-[![Tests](https://img.shields.io/badge/tests-127%20passing-22A06B?style=for-the-badge)](#develop)
+[![Tests](https://img.shields.io/github/actions/workflow/status/SujitSaiY2007/Specmoor/test.yml?branch=main&label=127%20tests&style=for-the-badge)](https://github.com/SujitSaiY2007/Specmoor/actions/workflows/test.yml)
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630?style=for-the-badge)](https://codegeist2026.devpost.com/)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-172B4D?style=for-the-badge)](#licence)
 
@@ -266,7 +266,14 @@ No demo site yet? Run `forge site provision` first: it creates a 90-day site wit
 
 After changing scopes or modules, run `forge deploy` then `forge install --demo-site -p Jira --upgrade` (and the same for Confluence). For live logs: `forge logs -e development --since 15m` (use `-e production` for a site where you installed production).
 
-See also [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
+## Privacy, security and contributing
+
+| | |
+|---|---|
+| 🔐 [**Privacy policy**](PRIVACY.md) | What Specmoor stores (only Atlassian account IDs as personal data), where it lives (Forge SQL, inside Atlassian) and how to delete it. No egress, no analytics, no external AI. |
+| 🛡️ [**Security policy**](SECURITY.md) | How to report a vulnerability privately, response targets, scope, and the scopes the app requests and why. |
+| 🤝 [**Contributing**](CONTRIBUTING.md) | Setup, project layout, and the rules every change follows: runs on Atlassian, free to run, inside the Forge free allowance. |
+| 💬 [**Code of Conduct**](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1. |
 
 ## Licence
 
