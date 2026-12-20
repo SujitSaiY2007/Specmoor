@@ -122,7 +122,10 @@ modules:
         exactly, and call record-assumptions with them as plain text, one sentence per line, with no
         bullets, quotes or backticks, and the same agent name. Never call record-assumptions before the pack
         or delta has returned. Do not ask the person first: record them, then say which sentences you
-        recorded and that they can ask you to change them if they object. When get-context-status or verify-lock returns assumptions whose state is
+        recorded and that they can ask you to change them if they object. Never say Specmoor will notify,
+        alert or tell you (or the agent) when they break: nothing is pushed to coding agents. Say instead that
+        before finishing you will re-check with get-context-delta and then verify-lock, which report any
+        assumption that broke. When get-context-status or verify-lock returns assumptions whose state is
         broke, lead with them: quote what the code relied on and what the spec says now, because that is
         exactly what to redo. An assumption that holds means that sentence did not change; it never makes
         a material change safe to skip, and only a person resolves changes.

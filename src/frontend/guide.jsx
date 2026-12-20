@@ -3,7 +3,8 @@ import { Box, Button, Heading, Inline, Lozenge, ProgressBar, Spinner, Stack, Tex
 import { invoke, router } from '@forge/bridge';
 import { guideFor } from '../lib/guide.js';
 import { nextPollDelay } from '../lib/poll.js';
-import { Diff, ResultLines, Spotlight, StewardButton, useRovo } from './shared.jsx';
+import { samePlace } from '../lib/sync.js';
+import { Diff, ResultLines, Spotlight, StewardButton, sync, useRovo, useSpecmoorChanges } from './shared.jsx';
 
 /**
  * The Specmoor guide: a docked card that shows one step at a time on every
@@ -55,28 +56,34 @@ export function Guide({ onAdvance, onHide, onData }) {
   const dataRef = useRef(null);
   const checkedRef = useRef(0);
 
-  const load = async () => {
+  // Shows a guide answer: one this guide loaded, or one another surface on this page announced.
+  // quiet: the surface that announced this answer refreshes the work item data for the whole page.
+  const apply = (next, quiet = false) => {
+    stampRef.current = next?.stamp || null;
+    dataRef.current = next;
+    setData(next);
+    if (onData) onData(next);
+    const key = next?.enabled ? guideFor({ place: next.place, data: next, rovoOn }).key || 'complete' : null;
+    if (lastKey.current && key !== lastKey.current) {
+      // The step changed, here or elsewhere (Rovo, MCP, another tab): let the page catch up.
+      setResult(null);
+      setWaiting(false);
+      waitingRef.current = false;
+      if (onAdvance && !quiet) onAdvance();
+    }
+    if (key !== lastKey.current) activityRef.current = Date.now();
+    lastKey.current = key;
+    return key;
+  };
+
+  // force: skip the cheap stamp check, for right after this guide's own button changed something.
+  const load = async (force = false) => {
     checkedRef.current = Date.now();
     try {
       // With the stamp of the last answer, an unchanged sample costs one SQL request and returns no data.
-      const answer = await invoke('getGuide', stampRef.current ? { since: stampRef.current, projectKey: dataRef.current?.projectKey } : {});
+      const answer = await invoke('getGuide', stampRef.current && !force ? { since: stampRef.current, projectKey: dataRef.current?.projectKey } : {});
       if (answer?.unchanged && dataRef.current) return lastKey.current;
-      const next = answer;
-      stampRef.current = next?.stamp || null;
-      dataRef.current = next;
-      setData(next);
-      if (onData) onData(next);
-      const key = next?.enabled ? guideFor({ place: next.place, data: next, rovoOn }).key || 'complete' : null;
-      if (lastKey.current && key !== lastKey.current) {
-        // The step changed, here or elsewhere (Rovo, MCP, another tab): let the page catch up.
-        setResult(null);
-        setWaiting(false);
-        waitingRef.current = false;
-        if (onAdvance) onAdvance();
-      }
-      if (key !== lastKey.current) activityRef.current = Date.now();
-      lastKey.current = key;
-      return key;
+      return apply(answer);
     } catch (e) {
       setError(e.message || String(e));
       if (onData) onData({ enabled: false });
@@ -84,6 +91,20 @@ export function Guide({ onAdvance, onHide, onData }) {
       return lastKey.current || 'error';
     }
   };
+
+  // Another Specmoor surface on this page changed something (the panel and the sidebar are separate modules).
+  const listenerId = useSpecmoorChanges((change) => {
+    // A refresh only passes on work item data after a step this guide has already seen.
+    if (change.refresh || !mountedRef.current || busyRef.current || !dataRef.current?.enabled) return;
+    activityRef.current = Date.now();
+    // The same place: use the answer it already loaded, at no cost.
+    if (change.guide?.enabled && samePlace(change.guide.place, dataRef.current.place)) {
+      schedule(apply(change.guide, true));
+      return;
+    }
+    // Anywhere else: one check, one SQL request when nothing this guide shows moved.
+    load().then(schedule);
+  });
 
   const schedule = (key) => {
     clearTimeout(timerRef.current);
@@ -165,7 +186,11 @@ export function Guide({ onAdvance, onHide, onData }) {
       busyRef.current = false;
       setBusy(false);
       activityRef.current = Date.now();
-      schedule(await load());
+      // Load in full: the step this button finished must show at once, whatever the stamp says.
+      const key = await load(true);
+      schedule(key);
+      // Bring the other Specmoor surfaces on this page (panel, sidebar) to the same step.
+      sync.announce({ guide: dataRef.current, action: action.name }, listenerId.current);
     }
   };
 
