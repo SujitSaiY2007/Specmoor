@@ -1,4 +1,4 @@
-# Technical explanation (Devpost technical field)
+# Technical explanation (Devpost technical field, final)
 
 **Platform.** Forge app, Runs on Atlassian (`forge eligibility` passes). Jira required, Confluence optional (`app.compatibility`), one install and one Forge SQL store for both.
 
@@ -12,10 +12,10 @@
 5. Done gate (`lib/receiptgate.js`): the latest agent's receipt hashes must equal the lock for every pin, or each difference has a human resolution (no change needed, not relevant) recorded after the read, or a "no coding agent worked on this" attestation bound to the lock hash. The same function serves the panel, sidebar, MCP and the workflow validator, so they cannot disagree.
 6. Everything is appended to `sm_event`, each row storing the SHA-256 of the previous. Verify log recomputes the chain.
 
-**Why it is dependable.** Pure, unit-tested core (`src/lib/`, 127 tests); the evaluation set (12 edits, 14 receipt stories, 12 reverse lookups, 8 assumption checks) is both test fixtures and an in-app scorecard.
+**Why it is dependable.** Pure, unit-tested core (`src/lib/`, 144 tests, run in CI on Node 22 and 24); the evaluation set (12 edits, 14 receipt stories, 12 reverse lookups, 8 assumption checks) is both test fixtures and an in-app scorecard.
 
 **Security and privacy.** Locks are captured as the app, but anything shown to a person is checked against that person's access first; a section is never shown to someone who cannot open the page. Rovo action inputs are validated (work item key checked against the caller's access) and caller identity comes from the Forge context. Emails never quote the spec. No data leaves Atlassian; no external LLM or API.
 
-**Cost.** Free to build and run: no Forge LLM calls, no external services.
+**Cost.** Free to build and run: no Forge LLM calls, no external services. Forge SQL, functions and storage share one monthly free allowance per app, so polling exists only in the sample guide (it stops after 15 quiet minutes), writes are batched and the sweep is hourly; per-hour estimates are in `docs/usage.md`.
 
-**Preview and limits (honest).** `rovo:mcp` and `jira:workflowValidator` are Preview modules. `app.rovo`, required from 5 Jan 2027 for MCP apps, is still rejected by CLI 16.1.0 and manifest 13.11.0-next.4 (checked 12 Dec); the block is ready, commented out. Apps cannot attach a validator (ECO-911), so it is an optional admin step and the app flags any Done-while-blocked move. MCP is pull-based and the log covers Specmoor-mediated retrievals and explicit human actions only.
+**Preview and limits (honest).** `rovo:mcp` and `jira:workflowValidator` are Preview modules. `app.rovo`, required from 5 Jan 2027 for MCP apps, is still rejected by Forge CLI 16.2.0 and manifest 13.11.0 (checked 19 Dec 2026); the block is ready, commented out. Apps cannot attach a validator (ECO-911), so it is an optional admin step and the app flags any Done-while-blocked move. MCP is pull-based and the log covers Specmoor-mediated retrievals and explicit human actions only.
