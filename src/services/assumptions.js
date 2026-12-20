@@ -85,7 +85,7 @@ export async function recordAssumptions({ issueKey, readerName, text, accountId 
     notFound: rejected,
     guidance: rejected.length
       ? `${rejected.length} sentence(s) are not in the context of this work item, so they were not recorded. Copy them exactly from get-context-pack.`
-      : `Recorded ${recorded.length} assumption(s). If the spec changes, Specmoor will say which of them broke.`,
+      : `Recorded ${recorded.length} assumption(s). Nothing is pushed to you: before you say the work is done, call get-context-delta and then verify-lock, which report any of them that broke.`,
   };
 }
 
