@@ -75,14 +75,34 @@ export function resolutionAfter(drift, section, since) {
   );
 }
 
+/**
+ * One key per agent, so small differences in how an agent names itself do
+ * not split its receipts: case and spacing are ignored, and the names the
+ * Specmoor Steward may use for itself in Rovo ("Rovo", "Rovo agent", the
+ * default when no name is given, and "Specmoor Steward") are one agent.
+ */
+const ROVO_NAMES = new Set(['rovo', 'rovo agent', 'specmoor steward', 'steward']);
+export function agentKey(name) {
+  const key = String(name || '').trim().replace(/\s+/g, ' ').toLowerCase() || 'agent';
+  return ROVO_NAMES.has(key) ? 'rovo' : key;
+}
+
+/** True when two agent names are the same agent (see agentKey). */
+export function sameAgent(a, b) {
+  return agentKey(a) === agentKey(b);
+}
+
 /** Latest receipt per section for each agent, newest agent first. */
 export function agentReceipts(receipts) {
   const agents = new Map();
   for (const r of receipts) {
     if (r.reader_kind !== 'agent') continue;
     const name = r.reader_name || 'Agent';
-    if (!agents.has(name)) agents.set(name, { name, lastRead: 0, sections: new Map() });
-    const agent = agents.get(name);
+    const key = agentKey(name);
+    if (!agents.has(key)) agents.set(key, { name, lastRead: 0, sections: new Map() });
+    const agent = agents.get(key);
+    // Shown under the name of its newest read.
+    if (Number(r.read_at) >= agent.lastRead) agent.name = name;
     const id = sectionId(r);
     const prior = agent.sections.get(id);
     if (!prior || Number(r.read_at) > Number(prior.read_at) || (Number(r.read_at) === Number(prior.read_at) && Number(r.id || 0) > Number(prior.id || 0))) {
@@ -169,7 +189,7 @@ export function evaluateReceiptGate({ pins, drift = [], receipts = [], lockHash 
     return { ready: true, status: 'no-context', agent: null, reason: 'Nothing is pinned, so there is no context to match.', sections: [], otherAgents: [] };
   }
   const agents = agentReceipts(receipts);
-  const chosen = agentName ? agents.find((a) => a.name === agentName) : agents[0];
+  const chosen = agentName ? agents.find((a) => sameAgent(a.name, agentName)) : agents[0];
 
   if (!chosen) {
     if (!agentName && attestation && lockHash && attestation.lockHash === lockHash) {
